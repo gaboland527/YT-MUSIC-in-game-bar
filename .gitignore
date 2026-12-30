@@ -1,0 +1,19 @@
+# Build & packaging outputs
+bin/
+obj/
+artifacts/
+AppPackages/
+BundleArtifacts/
+*.msix
+*.msixbundle
+*.appx
+*.appxsym
+*.cer
+*.pfx
+
+# Visual Studio / user files
+.vs/
+*.user
+*.suo
+*.log
+*.cache

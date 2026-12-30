@@ -1,0 +1,398 @@
+<Page
+    x:Class="YouTubeMusic.GameBarWidget.MainPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Microsoft.UI.Xaml.Controls"
+    Background="Transparent"
+    RequestedTheme="Dark">
+  <Page.Resources>
+    <SolidColorBrush x:Key="Accent" Color="#FFFF0033" />
+    <SolidColorBrush x:Key="SurfaceBg" Color="#F50D0D12" />
+    <SolidColorBrush x:Key="BarBg" Color="#FF08080C" />
+    <Style x:Key="IconButton" TargetType="Button">
+      <Setter Property="Width" Value="34" />
+      <Setter Property="Height" Value="34" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="CornerRadius" Value="17" />
+      <Setter Property="Background" Value="#1CFFFFFF" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="UseSystemFocusVisuals" Value="True" />
+    </Style>
+    <Style x:Key="TabPill" TargetType="Button">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Background" Value="#1AFFFFFF" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="UseSystemFocusVisuals" Value="True" />
+    </Style>
+    <Style x:Key="HintText" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="10" />
+      <Setter Property="Foreground" Value="#8F8FA0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+  </Page.Resources>
+
+  <Grid x:Name="LayoutRoot" Background="{StaticResource SurfaceBg}"
+        XYFocusKeyboardNavigation="Enabled" TabFocusNavigation="Cycle"
+        PreviewKeyDown="LayoutRoot_PreviewKeyDown">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <!-- Motor WebView2 siempre oculto solo en la fila de lista (nunca se cruza con la barra de reproducción) -->
+    <Border x:Name="EngineHost" Grid.Row="3" Canvas.ZIndex="-1"
+            Opacity="0" IsHitTestVisible="False" Background="#FF0B0B0F">
+      <controls:WebView2 x:Name="MusicEngine" IsTabStop="False" />
+    </Border>
+
+    <!-- Barra de reproducción ARRIBA DEL TODO (tarjeta integrada, 100% enfocable y sin solapamientos) -->
+    <Border x:Name="FullPlayerPanel" Grid.Row="0" Margin="10,8,10,4" Padding="10,8"
+            Background="#FF161620" BorderBrush="#26FFFFFF" BorderThickness="1" CornerRadius="12">
+      <Grid ColumnSpacing="10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Border Width="44" Height="44" CornerRadius="8" Background="#28FF0033">
+          <Image x:Name="FullCoverArt" Stretch="UniformToFill"
+                 Source="ms-appx:///Assets/Square44x44Logo.png" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+          <TextBlock x:Name="FullTrackTitle" Text="YouTube Music Nativo" FontSize="13"
+                     FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="FullTrackArtist" Text="Elige una canción o mix" FontSize="11"
+                     Foreground="#B0B0C0" TextTrimming="CharacterEllipsis" />
+          <Grid ColumnSpacing="6" Margin="0,2,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="CurrentTimeText" Text="0:00" Style="{StaticResource HintText}" />
+            <Slider x:Name="SeekSlider" Grid.Column="1" Minimum="0" Maximum="1" StepFrequency="1"
+                    IsThumbToolTipEnabled="False" Height="22" VerticalAlignment="Center"
+                    ValueChanged="SeekSlider_ValueChanged" />
+            <TextBlock x:Name="DurationText" Grid.Column="2" Text="0:00" Style="{StaticResource HintText}" />
+          </Grid>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+          <Button x:Name="SkipAdBtn" Style="{StaticResource TabPill}" Height="28" Padding="10,0" FontSize="11"
+                  Background="#FFE6A800" Foreground="#FF111111" Content="Omitir anuncio"
+                  Visibility="Collapsed" Click="SkipAdBtn_Click" />
+          <Button x:Name="ShuffleBtn" Style="{StaticResource IconButton}" Width="30" Height="30"
+                  FontSize="12" Content="&#xE8B1;"
+                  ToolTipService.ToolTip="1 toque: Aleatorio ON/OFF • Doble toque: ¡Sorpréndeme!"
+                  Click="Shuffle_Click" />
+          <Button Style="{StaticResource IconButton}" Width="32" Height="32" Content="&#xE892;" Click="Prev_Click" />
+          <Button x:Name="FullPlayPauseBtn" Style="{StaticResource IconButton}" Width="38" Height="38"
+                  CornerRadius="19" Background="White" Foreground="#111111"
+                  Content="&#xE768;" Click="PlayPause_Click" />
+          <Button Style="{StaticResource IconButton}" Width="32" Height="32" Content="&#xE893;" Click="Next_Click" />
+          <Button x:Name="QueueBtn" Style="{StaticResource IconButton}" Width="30" Height="30"
+                  FontSize="12" Content="&#xE8FD;" ToolTipService.ToolTip="Ver cola de reproducción" Click="QueueDrawerToggle_Click" />
+        </StackPanel>
+        <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+          <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="11"
+                  Content="&#xE993;" Click="VolDown_Click" />
+          <TextBlock x:Name="VolumeText" Text="75%" Width="28" TextAlignment="Center"
+                     Style="{StaticResource HintText}" />
+          <Button Style="{StaticResource IconButton}" Width="26" Height="26" FontSize="11"
+                  Content="&#xE995;" Click="VolUp_Click" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Cabecera de navegación -->
+    <Grid x:Name="HeaderBar" Grid.Row="1" Padding="12,4,12,4" Background="{StaticResource BarBg}" ColumnSpacing="8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Image Width="22" Height="22" Source="ms-appx:///Assets/Square44x44Logo.png" />
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <Button x:Name="BackTab" Style="{StaticResource IconButton}" Width="32" Height="32"
+                Content="&#xE72B;" ToolTipService.ToolTip="Atrás (B)" Click="BackTab_Click" />
+        <Button x:Name="HomeTab" Style="{StaticResource TabPill}" Background="#3DFF0033"
+                Content="Inicio" Click="HomeTab_Click" />
+        <Button x:Name="ExploreTab" Style="{StaticResource TabPill}"
+                Content="Explorar" Click="ExploreTab_Click" />
+        <Button x:Name="LibraryTab" Style="{StaticResource TabPill}"
+                Content="Biblioteca" Click="LibraryTab_Click" />
+        <Button x:Name="AccountTab" Style="{StaticResource TabPill}"
+                Content="Acceder" Click="AccountTab_Click" />
+      </StackPanel>
+      <Button x:Name="ModeToggleButton" Grid.Column="2" Style="{StaticResource IconButton}"
+              Content="&#xE73F;" ToolTipService.ToolTip="Modo compacto (L3)"
+              Click="ModeToggleButton_Click" />
+    </Grid>
+
+    <!-- Buscador nativo con botón Borrar (✕) accesible con mando -->
+    <Grid x:Name="SearchBarRow" Grid.Row="2" Padding="12,6,12,6" Background="{StaticResource BarBg}" ColumnSpacing="6">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="SearchBox" Height="36" FontSize="13"
+               PlaceholderText="Buscar canciones, artistas, mixes o álbumes… (Enter)"
+               CornerRadius="18" Padding="14,7"
+               Background="#14FFFFFF" BorderBrush="#26FFFFFF"
+               IsSpellCheckEnabled="False" IsTextPredictionEnabled="False"
+               KeyDown="SearchBox_KeyDown" />
+      <Button x:Name="ClearSearchBtn" Grid.Column="1" Style="{StaticResource IconButton}"
+              Width="34" Height="34" CornerRadius="17"
+              Content="&#xE711;" ToolTipService.ToolTip="Borrar búsqueda" Click="ClearSearchBtn_Click" />
+      <Button x:Name="SearchBtn" Grid.Column="2" Style="{StaticResource IconButton}"
+              Width="36" Height="36" CornerRadius="18"
+              Background="{StaticResource Accent}" Content="&#xE721;" Click="SearchBtn_Click" />
+    </Grid>
+
+    <!-- Área central -->
+    <Grid Grid.Row="3">
+      <!-- Vista completa: Categorías + Lista de canciones/mixes -->
+      <Grid x:Name="NativeListSurface">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="Auto" />
+          <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Categorías en vivo de YouTube Music -->
+        <ScrollViewer x:Name="ChipsScroller" Grid.Row="0" HorizontalScrollBarVisibility="Hidden"
+                      VerticalScrollBarVisibility="Disabled" Padding="12,6,12,2">
+          <StackPanel x:Name="ChipsPanel" Orientation="Horizontal" Spacing="6" />
+        </ScrollViewer>
+
+        <!-- Título de sección + botón Reproducir lista cuando estás dentro de un Mix/Playlist -->
+        <Grid Grid.Row="1" Padding="14,6,14,4" ColumnSpacing="8">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="SectionTitle" Text="Cargando YouTube Music…" FontSize="13"
+                     FontWeight="SemiBold" Foreground="#DCDCE8" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+          <Button x:Name="PlayAllButton" Grid.Column="1" Style="{StaticResource TabPill}"
+                  Height="28" Padding="12,0" FontSize="11" Background="{StaticResource Accent}"
+                  Content="▶ Reproducir lista" Visibility="Collapsed" Click="PlayAllButton_Click" />
+          <ProgressRing x:Name="LoadingRing" Grid.Column="2" Width="18" Height="18"
+                        IsActive="True" Foreground="{StaticResource Accent}" />
+        </Grid>
+
+        <!-- Lista principal de canciones y mixes -->
+        <ListView x:Name="TracksList" Grid.Row="2" Padding="8,2,8,8"
+                  SelectionMode="Single" IsItemClickEnabled="True"
+                  ItemClick="TracksList_ItemClick">
+          <ListView.ItemContainerStyle>
+            <Style TargetType="ListViewItem">
+              <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+              <Setter Property="Margin" Value="0,2" />
+              <Setter Property="Padding" Value="8,6" />
+              <Setter Property="CornerRadius" Value="10" />
+            </Style>
+          </ListView.ItemContainerStyle>
+          <ListView.ItemTemplate>
+            <DataTemplate>
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="50" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="50" Height="50" CornerRadius="8" Background="#24FFFFFF">
+                  <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+                  <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold"
+                             TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Artist}" FontSize="11" Foreground="#A4A4B6"
+                             TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,4,0">
+                  <Border Visibility="{Binding BadgeVisibility}" Background="#30FF0033"
+                          BorderBrush="#60FF0033" BorderThickness="1" CornerRadius="6" Padding="7,2">
+                    <TextBlock Text="{Binding BadgeText}" FontSize="10" FontWeight="Bold" Foreground="#FF8AA0" />
+                  </Border>
+                  <TextBlock Text="{Binding ActionGlyph}" FontFamily="Segoe MDL2 Assets"
+                             FontSize="14" Foreground="#BBFFFFFF" VerticalAlignment="Center" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ListView.ItemTemplate>
+        </ListView>
+      </Grid>
+
+      <!-- Vista Modo Compacto delgada y fina -->
+      <Grid x:Name="CompactPlayerSurface" Visibility="Collapsed"
+            Background="Transparent" VerticalAlignment="Top" Padding="8,6">
+        <Border Background="#F514141C" BorderBrush="#2AFFFFFF" BorderThickness="1"
+                CornerRadius="12" Padding="12,8">
+          <Grid VerticalAlignment="Center" ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border Width="48" Height="48" CornerRadius="8" Background="#28FF0033" VerticalAlignment="Center">
+              <Image x:Name="CompactCoverArt" Stretch="UniformToFill"
+                     Source="ms-appx:///Assets/Square150x150Logo.png" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
+              <TextBlock x:Name="CompactTrackTitle" Text="YouTube Music" FontSize="13"
+                         FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+              <TextBlock x:Name="CompactTrackArtist" Text="Sin reproducción" FontSize="11"
+                         Foreground="#B0B0C0" TextTrimming="CharacterEllipsis" />
+              <Grid ColumnSpacing="6">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="CompactCurrentTimeText" Text="0:00" Style="{StaticResource HintText}" />
+                <ProgressBar x:Name="CompactProgressBar" Grid.Column="1" Minimum="0" Maximum="1"
+                             Height="3" Foreground="{StaticResource Accent}" Background="#28FFFFFF"
+                             VerticalAlignment="Center" />
+                <TextBlock x:Name="CompactDurationText" Grid.Column="2" Text="0:00" Style="{StaticResource HintText}" />
+              </Grid>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Button x:Name="CompactSkipAdBtn" Style="{StaticResource TabPill}" Height="28" Padding="10,0" FontSize="11"
+                      Background="#FFE6A800" Foreground="#FF111111" Content="Omitir"
+                      Visibility="Collapsed" Click="SkipAdBtn_Click" />
+              <Button x:Name="CompactShuffleBtn" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11"
+                      Content="&#xE8B1;" ToolTipService.ToolTip="1 toque: Aleatorio ON/OFF • Doble toque: ¡Sorpréndeme!"
+                      Click="Shuffle_Click" />
+              <Button Style="{StaticResource IconButton}" Width="30" Height="30" Content="&#xE892;" Click="Prev_Click" />
+              <Button x:Name="CompactPlayPauseBtn" Style="{StaticResource IconButton}" Width="36" Height="36"
+                      CornerRadius="18" Background="White" Foreground="#111111"
+                      Content="&#xE768;" Click="PlayPause_Click" />
+              <Button Style="{StaticResource IconButton}" Width="30" Height="30" Content="&#xE893;" Click="Next_Click" />
+              <Button Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11"
+                      Content="&#xE8FD;" ToolTipService.ToolTip="Cola de reproducción" Click="QueueDrawerToggle_Click" />
+              <Button x:Name="CompactExpandBtn" Style="{StaticResource IconButton}" Width="28" Height="28" FontSize="11"
+                      Background="#28FF0033" Content="&#xE740;" ToolTipService.ToolTip="Salir del modo compacto (L3)"
+                      Click="ModeToggleButton_Click" />
+            </StackPanel>
+          </Grid>
+        </Border>
+      </Grid>
+
+      <!-- Panel nativo de Iniciar Sesión / Cuenta (100% XAML: nunca roba el foco del mando) -->
+      <Grid x:Name="LoginDrawer" Visibility="Collapsed" Canvas.ZIndex="20" Background="#EE0C0C12">
+        <Border Margin="24" MaxWidth="420" VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                Background="#FF161620" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="14" Padding="20">
+          <StackPanel Spacing="12">
+            <Grid>
+              <TextBlock x:Name="LoginDrawerTitle" Text="Iniciar sesión en YouTube Music" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" />
+              <Button x:Name="CancelLoginBtn" HorizontalAlignment="Right" Style="{StaticResource TabPill}"
+                      Height="28" Padding="12,0" FontSize="11" Content="Cerrar (B)" Click="CancelLoginBtn_Click" />
+            </Grid>
+            <StackPanel x:Name="LoginFormPanel" Spacing="10">
+              <TextBox x:Name="EmailBox" Header="Correo electrónico" PlaceholderText="Correo electrónico"
+                       CornerRadius="8" Background="#16FFFFFF" BorderBrush="#30FFFFFF"
+                       IsSpellCheckEnabled="False" IsTextPredictionEnabled="False" KeyDown="EmailBox_KeyDown" />
+              <PasswordBox x:Name="PasswordBox" Header="Contraseña" PlaceholderText="Tu contraseña de Google"
+                           CornerRadius="8" Background="#16FFFFFF" BorderBrush="#30FFFFFF"
+                           KeyDown="PasswordBox_KeyDown" />
+              <TextBlock x:Name="LoginStatusText" Text="Tus datos se envían directo a Google. El mando no se bloqueará."
+                         FontSize="11" Foreground="#A8A8BC" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+                <ProgressRing x:Name="LoginProgressRing" Width="20" Height="20" IsActive="False" Foreground="{StaticResource Accent}" />
+                <Button x:Name="LoginSubmitBtn" Style="{StaticResource TabPill}" Background="{StaticResource Accent}"
+                        Content="Iniciar sesión" Click="LoginSubmitBtn_Click" />
+              </StackPanel>
+            </StackPanel>
+            <StackPanel x:Name="AccountInfoPanel" Visibility="Collapsed" Spacing="12">
+              <TextBlock x:Name="AccountSummaryText" Text="Sesión activa en YouTube Music"
+                         FontSize="13" Foreground="#E4E4F0" TextWrapping="Wrap" />
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <Button x:Name="AccountGoLibraryBtn" Style="{StaticResource TabPill}" Background="#24FFFFFF"
+                        Content="Ir a Biblioteca" Click="AccountGoLibrary_Click" />
+                <Button x:Name="SignOutBtn" Style="{StaticResource TabPill}" Background="{StaticResource Accent}"
+                        Content="Cerrar sesión" Click="SignOutBtn_Click" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Panel desplegable de Cola (se abre ahí mismo desde el botón de Cola abajo o en modo compacto) -->
+      <Grid x:Name="QueueDrawer" Visibility="Collapsed" Canvas.ZIndex="15" Background="#E60C0C12">
+        <Border Margin="10" Background="#FF15151E" BorderBrush="#30FFFFFF" BorderThickness="1" CornerRadius="14">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Padding="14,10" Background="#14FFFFFF">
+              <TextBlock x:Name="QueueHeaderTitle" Text="A continuación en la cola" FontSize="14"
+                         FontWeight="SemiBold" VerticalAlignment="Center" />
+              <Button x:Name="CloseQueueButton" HorizontalAlignment="Right" Style="{StaticResource TabPill}"
+                      Height="28" Padding="12,0" FontSize="11" Content="Cerrar (B)"
+                      Click="CloseQueueButton_Click" />
+            </Grid>
+            <ListView x:Name="QueueList" Grid.Row="1" Padding="8"
+                      SelectionMode="Single" IsItemClickEnabled="True"
+                      ItemClick="QueueList_ItemClick">
+              <ListView.ItemContainerStyle>
+                <Style TargetType="ListViewItem">
+                  <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                  <Setter Property="Margin" Value="0,2" />
+                  <Setter Property="Padding" Value="8,5" />
+                  <Setter Property="CornerRadius" Value="8" />
+                </Style>
+              </ListView.ItemContainerStyle>
+              <ListView.ItemTemplate>
+                <DataTemplate>
+                  <Grid ColumnSpacing="10">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="40" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="6" Background="#24FFFFFF">
+                      <Image Source="{Binding Cover}" Stretch="UniformToFill" />
+                    </Border>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                      <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold"
+                                 TextTrimming="CharacterEllipsis" />
+                      <TextBlock Text="{Binding Artist}" FontSize="11" Foreground="#A0A0B0"
+                                 TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Text="&#xE768;" FontFamily="Segoe MDL2 Assets"
+                               FontSize="12" Foreground="#88FFFFFF" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ListView.ItemTemplate>
+            </ListView>
+          </Grid>
+        </Border>
+      </Grid>
+    </Grid>
+
+    <!-- Ayuda del mando -->
+    <StackPanel x:Name="GamepadHints" Grid.Row="4" Orientation="Horizontal" Spacing="12"
+                Padding="12,4,12,6" Background="{StaticResource BarBg}">
+      <TextBlock Style="{StaticResource HintText}" Text="Cruceta/Stick Navegar" />
+      <TextBlock Style="{StaticResource HintText}" Text="Ⓐ Elegir/Abrir" />
+      <TextBlock Style="{StaticResource HintText}" Text="Ⓑ Atrás" />
+      <TextBlock Style="{StaticResource HintText}" Text="Ⓧ Mute" />
+      <TextBlock Style="{StaticResource HintText}" Text="Ⓨ Buscar" />
+      <TextBlock Style="{StaticResource HintText}" Text="Stick der. Vol/Pista • R3 Play/Pausa" />
+      <TextBlock Style="{StaticResource HintText}" Text="L3 Modo" />
+    </StackPanel>
+  </Grid>
+</Page>
